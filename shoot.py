@@ -9,7 +9,7 @@ from group_review import GroupReview
 from skin_dialog import SkinDialog
 from batch_apply import scopes, ApplyDialog, apply_batch, undo_batch
 from catalog import Project, HOME, time, groups, LIMITS
-from PySide6.QtCore import QLockFile, QUrl
+from PySide6.QtCore import QItemSelectionModel, QLockFile, QUrl
 from PySide6.QtGui import QDesktopServices, QColor, QShortcut, QKeySequence, QPainter
 
 
@@ -459,7 +459,7 @@ class Library(QMainWindow):
             "Updated suggestions only. Your own picks and skips are unchanged."
         )
 
-    def display(self, *args):
+    def display(self, *args, command=QItemSelectionModel.ClearAndSelect):
         if not self.p:
             return
         q = self.search.text().casefold()
@@ -508,7 +508,7 @@ class Library(QMainWindow):
         if visible and (
             not self.grid.currentItem() or self.grid.currentItem().isHidden()
         ):
-            self.grid.setCurrentItem(visible[0])
+            self.grid.setCurrentItem(visible[0], command)
         mine = len(self.export_names(True))
         self.count.setText(
             f"{len(visible)} shown in Develop    /    {mine} my picks    +    {picked - mine} suggestions    =    {picked} included    ·    Space to review"
@@ -544,10 +544,7 @@ class Library(QMainWindow):
         n = dialog.n
         develop = dialog.develop
         dialog.deleteLater()
-        self.display()
-        if not self.cards[n].isHidden():
-            self.grid.setCurrentItem(self.cards[n])
-            self.grid.scrollToItem(self.cards[n])
+        self.return_to_grid(n)
         self.grid.setFocus()
         if develop and self.cards[n].isHidden():
             self.open_editor(n, [n])
@@ -573,13 +570,22 @@ class Library(QMainWindow):
         self.editor.showMaximized()
         self.hide()
 
+    def return_to_grid(self, n):
+        # Follow the last frame without replacing a custom batch, even on filter fallback.
+        command = (
+            QItemSelectionModel.NoUpdate
+            if len(self.selection()) > 1
+            else QItemSelectionModel.ClearAndSelect
+        )
+        self.display(command=command)
+        item = self.cards[n]
+        if not item.isHidden():
+            self.grid.setCurrentItem(item, command)
+            self.grid.scrollToItem(item)
+
     def returned(self):
         self.showMaximized()
-        self.display()
-        item = self.cards[self.p.state["last"]]
-        if not item.isHidden():
-            self.grid.setCurrentItem(item)
-            self.grid.scrollToItem(item)
+        self.return_to_grid(self.p.state["last"])
         self.editor.deleteLater()
         self.editor = None
 

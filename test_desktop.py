@@ -64,6 +64,22 @@ def smoke():
         assert p.chosen(a)
         group.reject()
         editor.close()
+
+        library = ui.Library()
+        library.job = ui.Batch(p)
+        library.job.run()
+        library.complete()
+        library.grid.setCurrentItem(library.cards[c])
+        library.cards[a].setSelected(True)
+        assert set(library.selection()) == {a, c}
+        library.edit()
+        library.editor.list.setCurrentItem(library.editor.items[b])
+        wait(app, library.editor)
+        library.editor.close()
+        assert library.grid.currentItem() == library.cards[b]
+        assert set(library.selection()) == {a, c}
+        library.close()
+
         img = np.full((320, 280, 3), 100, np.uint8)
         inspect = {}
         assert np.array_equal(
